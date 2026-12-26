@@ -1,1 +1,3 @@
-abstract class ChatLocalDataSource {}class ChatLocalDataSourceImpl extends ChatLocalDataSource {}
+abstract class ChatLocalDataSource {}
+
+class ChatLocalDataSourceImpl extends ChatLocalDataSource {}

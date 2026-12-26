@@ -1,1 +1,367 @@
-import 'package:chat_application/common/enums/event_enum.dart';import 'package:chat_application/common/utilities/show_toast_message.dart';import 'package:chat_application/data/core/network_info.dart';import 'package:chat_application/data/core/unathorised_exception.dart';import 'package:chat_application/data/data_sources/local_data_sources/authentication_local_data_source.dart';import 'package:chat_application/data/data_sources/local_data_sources/group_chat_local_data_source.dart';import 'package:chat_application/data/data_sources/local_data_sources/offline_events_local_data_source.dart';import 'package:chat_application/data/data_sources/local_data_sources/personal_chat_local_data_source.dart';import 'package:chat_application/data/data_sources/remote_data_sources/socket_data_source.dart';import 'package:chat_application/data/models/file_model.dart';import 'package:chat_application/data/models/group_model.dart';import 'package:chat_application/data/models/message_model.dart';import 'package:chat_application/data/models/personal_model.dart';import 'package:chat_application/data/models/replay_model.dart';import 'package:chat_application/data/models/sender_model.dart';import 'package:chat_application/data/tables/offline-event_queue/offline-event_queue_table.dart';import 'package:chat_application/data/tables/user_table.dart';import 'package:chat_application/domain/entities/app_error.dart';import 'package:chat_application/domain/entities/file_entity.dart';import 'package:chat_application/domain/entities/group_entitiy.dart';import 'package:chat_application/domain/entities/message_entity.dart';import 'package:chat_application/domain/entities/personal_entity.dart';import 'package:chat_application/domain/entities/sender_entity.dart';import 'package:chat_application/domain/repositories/socket_repository.dart';import 'package:chat_application/main.dart';import 'package:dartz/dartz.dart';class SocketRepositoryImpl extends SocketRepository {  SocketDataSource chatSocketDataSource;  NetworkInfo networkInfo;  OfflineEventsLocalDataSource offlineEventsLocalDataSource;  AuthenticationLocalDataSource authenticationLocalDataSource;  GroupChatLocalDataSource groupChatLocalDataSource;  PersonalChatLocalDataSource personalChatLocalDataSource;  SocketRepositoryImpl(      {required this.networkInfo,      required this.chatSocketDataSource,      required this.groupChatLocalDataSource,      required this.offlineEventsLocalDataSource,      required this.personalChatLocalDataSource,      required this.authenticationLocalDataSource});  @override  Either<AppError, bool> closeConnection() {    try {      chatSocketDataSource.closeConnection();      return const Right(true);    } on CloseConnectionSocketException {      return const Left(AppError(errorType: ErrorType.socket));    }  }  @override  Future<Either<AppError, bool>> newConnection() async {    try {      UserTable? user = await authenticationLocalDataSource.getUserData();      chatSocketDataSource.newConnection(          id: user?.id ?? '', name: user?.name ?? '');      return const Right(true);    } catch (e) {      return const Left(AppError(errorType: ErrorType.socket));    }  }  @override  Future<Either<AppError, bool>> addNewMessage(      {required bool isGroup,      required GroupEntity group,      required PersonalEntity personal,      required String content,      FileEntity? file}) async {    try {      final sender = await authenticationLocalDataSource.getUserData();      final MessagesEntity message = MessagesEntity(        content: content,        senderEntity: SenderEntity(            sId: sender?.id,            name: sender?.name?.split(" ")[0],            img: sender?.image),        fileEntity: file,        contentType:            (file?.ext == 'png' || file?.ext == 'jpg') ? 'image' : 'file',        status: 'open',        likesList: [],        replyList: [],      );      String data = '';      if (isGroup) {        data =            '{${GroupModel.toStringFy(GroupModel.fromEntity(group))} , ${file != null ? MessageModel.toStringFyWithFile(MessageModel.fromEntity(message)) : MessageModel.toStringFy(MessageModel.fromEntity(message))}}';      } else {        data =            '{${PersonalModel.toStringFy(PersonalModel.fromEntity(personal))} , ${file != null ? MessageModel.toStringFyWithFile(MessageModel.fromEntity(message)) : MessageModel.toStringFy(MessageModel.fromEntity(message))}}';      }      if (await networkInfo.isConnected) {        chatSocketDataSource.newDiscussion(data: data);      } else {        int lastId = await offlineEventsLocalDataSource.getEventCount();        showToastMessage(            message: 'The message will be sent when the internet is available');        offlineEventsLocalDataSource.storeEvent(          event: OfflineEventsQueueTable(              id: lastId,              data: data,              status: 'pending',              type: EventEnum.sendMessage.name),        );      }      return const Right(true);    } catch (e) {      return const Left(AppError(errorType: ErrorType.socket));    }  }  @override  Future<Either<AppError, bool>> changeMessageStatus({    required bool isGroup,    required GroupEntity group,    required PersonalEntity personal,    required String status,    required String discussionId,  }) async {    try {      final sender = await authenticationLocalDataSource.getUserData();      String data = '';      if (isGroup) {        data =            '{${GroupModel.toStringFy(GroupModel.fromEntity(group))} ,"status":"$status","discussionId":"$discussionId","userId":"${sender?.id}","userName":"${sender?.name}","userImg":"${sender?.image}" }';      } else {        data =            '{${PersonalModel.toStringFy(PersonalModel.fromEntity(personal))} , "status":"$status","discussionId":"$discussionId","userId":"${sender?.id}","userName":"${sender?.name}","userImg":"${sender?.image}" }';      }      if (await networkInfo.isConnected) {        chatSocketDataSource.changeMessageStatus(data: data);      } else {        int lastId = await offlineEventsLocalDataSource.getEventCount();        showToastMessage(            message:                'The message status will be changed to $status when the internet is available');        offlineEventsLocalDataSource.storeEvent(          event: OfflineEventsQueueTable(              id: lastId,              data: data,              status: 'pending',              type: EventEnum.changeMessageStatus.name),        );      }      return const Right(true);    } on ChangeMessageStatusSocketException {      return const Left(AppError(errorType: ErrorType.socket));    }  }  @override  Future<Either<AppError, bool>> editDiscussion(      {required bool isGroup,      required GroupEntity group,      required PersonalEntity personal,      required String discussionId,      required String discussionContent}) async {    try {      String data = '';      if (isGroup) {        data =            '{${GroupModel.toStringFy(GroupModel.fromEntity(group))} ,"discussion":{"_id":"$discussionId","content":"$discussionContent"}}';      } else {        data =            '{${PersonalModel.toStringFy(PersonalModel.fromEntity(personal))} ,"discussion":{"_id":"$discussionId","content":"$discussionContent"}}';      }      if (await networkInfo.isConnected) {        chatSocketDataSource.editDiscussion(data: data);      } else {        showToastMessage(            message: 'The edit will be sent when the internet is available');        int lastId = await offlineEventsLocalDataSource.getEventCount();        offlineEventsLocalDataSource.storeEvent(          event: OfflineEventsQueueTable(              id: lastId,              data: data,              status: 'pending',              type: EventEnum.editMessage.name),        );      }      return const Right(true);    } on EditDiscussionSocketException {      return const Left(AppError(errorType: ErrorType.socket));    }  }  @override  Future<Either<AppError, bool>> newReplay({    required String discussionId,    required bool isGroup,    required GroupEntity group,    required PersonalEntity personal,    required String content,    String? contentType,    FileEntity? file,  }) async {    //TODO: fix problem of uploading image to the server    try {      final sender = await authenticationLocalDataSource.getUserData();      final replay = ReplayModel(        sender: SenderModel(            sId: sender?.id, name: sender?.name, img: sender?.image),        content: content,        contentType: file != null            ? (file.ext == 'png' || file.ext == 'jpg')                ? 'image'                : 'file'            : '',        file: file != null ? FileModel.fromEntity(file) : null,      );      String data = '';      if (isGroup) {        if (replay.file != null) {          data =              '{${GroupModel.toStringFy(GroupModel.fromEntity(group))} , "discussionId":"$discussionId", ${ReplayModel.toStringFyWithFile(replay)} }';        } else {          data =              '{${GroupModel.toStringFy(GroupModel.fromEntity(group))} , "discussionId":"$discussionId", ${ReplayModel.toStringFy(replay)} }';        }      } else {        if (replay.file != null) {          data =              '{${PersonalModel.toStringFy(PersonalModel.fromEntity(personal))} , "discussionId":"$discussionId" , ${ReplayModel.toStringFyWithFile(replay)} }';        } else {          data =              '{${PersonalModel.toStringFy(PersonalModel.fromEntity(personal))} , "discussionId":"$discussionId" , ${ReplayModel.toStringFy(replay)} }';        }      }      if (await networkInfo.isConnected) {        chatSocketDataSource.newReplay(data: data);      } else {        int lastId = await offlineEventsLocalDataSource.getEventCount();        logger.e(lastId);        offlineEventsLocalDataSource.storeEvent(          event: OfflineEventsQueueTable(              id: lastId,              data: data,              status: 'pending',              type: EventEnum.sendReplay.name),        );      }      return const Right(true);    } on NewReplaySocketException {      return const Left(AppError(errorType: ErrorType.socket));    }  }  @override  Future<Either<AppError, bool>> removeNewNotifications(      {required String chatId}) async {    try {      String data = '';      data = '{"chatId": "$chatId"}';      if (await networkInfo.isConnected) {        chatSocketDataSource.removeNewNotifications(data: data);      } else {        int lastId = await offlineEventsLocalDataSource.getEventCount();        logger.e(lastId);        offlineEventsLocalDataSource.storeEvent(          event: OfflineEventsQueueTable(              id: lastId,              data: data,              status: 'pending',              type: EventEnum.removeNewNotifications.name),        );      }      return const Right(true);    } on RemoveNewNotificationsSocketException {      return const Left(AppError(errorType: ErrorType.socket));    }  }  @override  Future<Either<AppError, bool>> shareDiscussion({    required MessagesEntity message,    required bool isGroup,    required GroupEntity group,    required PersonalEntity personal,    required FileEntity? file,  }) async {    try {      final userData = await authenticationLocalDataSource.getUserData();      String data = '';      if (isGroup) {        data =            '{${GroupModel.toStringFy(GroupModel.fromEntity(group))} , ${MessageModel.toStringFyWithFile(MessageModel.fromEntity(message))} , "userId":"${userData?.id}","userName":"${userData?.name}","userImg":"${userData?.image}" }';      } else {        data =            '{${PersonalModel.toStringFy(PersonalModel.fromEntity(personal))} , ${MessageModel.toStringFyWithFile(MessageModel.fromEntity(message))} , "userId":"${userData?.id}","userName":"${userData?.name}","userImg":"${userData?.image}" }';      }      if (await networkInfo.isConnected) {        chatSocketDataSource.shareDiscussion(data: data);      } else {        int lastId = await offlineEventsLocalDataSource.getEventCount();        logger.e(lastId);        offlineEventsLocalDataSource.storeEvent(          event: OfflineEventsQueueTable(              id: lastId,              data: data,              status: 'pending',              type: EventEnum.shareMessage.name),        );      }      return const Right(true);    } on ShareDiscussionSocketException {      return const Left(AppError(errorType: ErrorType.socket));    }  }  @override  Future<Either<AppError, bool>> updateGroupInfo(      {required GroupEntity group,      required List<String> oldAndNewMembers,      required String? logo}) async {    try {      final user = await authenticationLocalDataSource.getUserData();      StringBuffer members = StringBuffer();      oldAndNewMembers.length > 1          ? members.write('"${user?.id}",')          : members.write('"${user?.id}"');      for (int i = 0; i < oldAndNewMembers.length; i++) {        members.write('"${oldAndNewMembers[i]}"');        if (i != oldAndNewMembers.length - 1) members.write(',');      }      String data = '';      if (logo == null) {        data =            '{${GroupModel.toStringFy(GroupModel.fromEntity(group))} , "oldAndNewMembers":[$members] ,"logo":null}';      } else {        data =            '{${GroupModel.toStringFy(GroupModel.fromEntity(group))} , "oldAndNewMembers":[$members] ,"logo":"$logo"}';      }      chatSocketDataSource.updateGroupInfo(data: data);      return const Right(true);    } on UpdateGroupSocketException {      return const Left(AppError(errorType: ErrorType.socket));    }  }  @override  Future<Either<AppError, bool>> likeMessage(      {required bool isGroup,      required GroupEntity group,      required PersonalEntity personal,      required String type,      required String discussionId}) async {    try {      final user = await authenticationLocalDataSource.getUserData();      String data = '';      if (isGroup) {        data =            '{${GroupModel.toStringFy(GroupModel.fromEntity(group))} ,  "type":"$type","discussionId":"$discussionId","userId":"${user?.id}","userName":"${user?.name}","userImg":"${user?.image}"}';      } else {        data =            '{${PersonalModel.toStringFy(PersonalModel.fromEntity(personal))} ,  "type":"$type","discussionId":"$discussionId","userId":"${user?.id}","userName":"${user?.name}","userImg":"${user?.image}"}';      }      if (await networkInfo.isConnected) {        chatSocketDataSource.likeMessage(data: data);      } else {        showToastMessage(            message: 'The like will be sent when the internet is available');        int lastId = await offlineEventsLocalDataSource.getEventCount();        logger.e(lastId);        offlineEventsLocalDataSource.storeEvent(          event: OfflineEventsQueueTable(              id: lastId,              data: data,              status: 'pending',              type: EventEnum.likeMessage.name),        );      }      return const Right(true);    } on LikeMessageSocketException {      return const Left(AppError(errorType: ErrorType.socket));    } catch (e) {      return const Left(AppError(errorType: ErrorType.socket));    }  }  @override  Future<Either<AppError, bool>> fetchOldEvents() async {    try {      chatSocketDataSource.fetchOldEvents();      return const Right(true);    } on FetchOldEventSocketException {      return const Left(AppError(errorType: ErrorType.socket));    }  }  @override  Future<Either<AppError, bool>> sendOfflineEvents() async {    try {      List<OfflineEventsQueueTable> events = [];      events = await offlineEventsLocalDataSource.getAllOfflineEvents() ?? [];      for (int i = 0; i < (events.length); i++) {        if (events[i].type == EventEnum.sendMessage.name) {          chatSocketDataSource.newDiscussion(data: events[i].data);          await offlineEventsLocalDataSource.deleteEvent(              id: events[i].id ?? -1);        } else if (events[i].type == EventEnum.changeMessageStatus.name) {          chatSocketDataSource.changeMessageStatus(data: events[i].data);          await offlineEventsLocalDataSource.deleteEvent(              id: events[i].id ?? -1);        } else if (events[i].type == EventEnum.editMessage.name) {          chatSocketDataSource.editDiscussion(data: events[i].data);          await offlineEventsLocalDataSource.deleteEvent(              id: events[i].id ?? -1);        } else if (events[i].type == EventEnum.sendReplay.name) {          chatSocketDataSource.newReplay(data: events[i].data);          await offlineEventsLocalDataSource.deleteEvent(              id: events[i].id ?? -1);        } else if (events[i].type == EventEnum.removeNewNotifications.name) {          chatSocketDataSource.removeNewNotifications(data: events[i].data);          await offlineEventsLocalDataSource.deleteEvent(              id: events[i].id ?? -1);        } else if (events[i].type == EventEnum.shareMessage.name) {          chatSocketDataSource.shareDiscussion(data: events[i].data);          await offlineEventsLocalDataSource.deleteEvent(              id: events[i].id ?? -1);        } else if (events[i].type == EventEnum.likeMessage.name) {          chatSocketDataSource.likeMessage(data: events[i].data);          await offlineEventsLocalDataSource.deleteEvent(              id: events[i].id ?? -1);        }      }      return const Right(true);    } on SaveNewDiscussionStatusException {      return const Left(AppError(errorType: ErrorType.socket));    } on GetOfflineEventsCountException {      return const Left(AppError(errorType: ErrorType.database));    } on DeleteOfflineEventsException {      return const Left(AppError(errorType: ErrorType.database));    }  }}
+import 'dart:convert';
+
+import 'package:chat_application/common/enums/event_enum.dart';
+import 'package:chat_application/common/utilities/show_toast_message.dart';
+import 'package:chat_application/data/core/network_info.dart';
+import 'package:chat_application/data/core/unathorised_exception.dart';
+import 'package:chat_application/data/data_sources/local_data_sources/authentication_local_data_source.dart';
+import 'package:chat_application/data/data_sources/local_data_sources/group_chat_local_data_source.dart';
+import 'package:chat_application/data/data_sources/local_data_sources/offline_events_local_data_source.dart';
+import 'package:chat_application/data/data_sources/local_data_sources/personal_chat_local_data_source.dart';
+import 'package:chat_application/data/data_sources/remote_data_sources/socket_data_source.dart';
+import 'package:chat_application/data/models/file_model.dart';
+import 'package:chat_application/data/models/group_model.dart';
+import 'package:chat_application/data/models/message_model.dart';
+import 'package:chat_application/data/models/personal_model.dart';
+import 'package:chat_application/data/models/replay_model.dart';
+import 'package:chat_application/data/models/sender_model.dart';
+import 'package:chat_application/data/tables/offline-event_queue/offline-event_queue_table.dart';
+import 'package:chat_application/domain/entities/app_error.dart';
+import 'package:chat_application/domain/entities/file_entity.dart';
+import 'package:chat_application/domain/entities/group_entitiy.dart';
+import 'package:chat_application/domain/entities/message_entity.dart';
+import 'package:chat_application/domain/entities/personal_entity.dart';
+import 'package:chat_application/domain/repositories/socket_repository.dart';
+import 'package:dartz/dartz.dart';
+
+/// Sends every chat event over the socket. Payloads are built as maps and
+/// encoded with [jsonEncode] (the old version glued strings together, which
+/// broke as soon as a message contained a quote or a new line). The shape of
+/// each payload is unchanged, so the same server keeps working.
+class SocketRepositoryImpl extends SocketRepository {
+  SocketDataSource chatSocketDataSource;
+  NetworkInfo networkInfo;
+  OfflineEventsLocalDataSource offlineEventsLocalDataSource;
+  AuthenticationLocalDataSource authenticationLocalDataSource;
+  GroupChatLocalDataSource groupChatLocalDataSource;
+  PersonalChatLocalDataSource personalChatLocalDataSource;
+
+  SocketRepositoryImpl(
+      {required this.networkInfo,
+      required this.chatSocketDataSource,
+      required this.groupChatLocalDataSource,
+      required this.offlineEventsLocalDataSource,
+      required this.personalChatLocalDataSource,
+      required this.authenticationLocalDataSource});
+
+  Map<String, dynamic> _chat(
+          bool isGroup, GroupEntity? group, PersonalEntity? personal) =>
+      isGroup
+          ? GroupModel.toChatMap(GroupModel.fromEntity(group ?? GroupEntity()))
+          : PersonalModel.toChatMap(
+              PersonalModel.fromEntity(personal ?? PersonalEntity()));
+
+  String _contentTypeFor(FileEntity? file) {
+    if (file == null) return 'text';
+    const images = {'png', 'jpg', 'jpeg', 'gif', 'webp', 'heic'};
+    return images.contains((file.ext ?? '').toLowerCase()) ? 'image' : 'file';
+  }
+
+  /// Sends now when online, otherwise keeps the event for later.
+  Future<void> _sendOrQueue({
+    required EventEnum type,
+    required Map<String, dynamic> payload,
+    required void Function(String data) send,
+    String? offlineToast,
+  }) async {
+    final data = jsonEncode(payload);
+    if (await networkInfo.isConnected) {
+      send(data);
+    } else {
+      final lastId = await offlineEventsLocalDataSource.getEventCount();
+      if (offlineToast != null) showToastMessage(message: offlineToast);
+      await offlineEventsLocalDataSource.storeEvent(
+        event: OfflineEventsQueueTable(
+            id: lastId, data: data, status: 'pending', type: type.name),
+      );
+    }
+  }
+
+  @override
+  Either<AppError, bool> closeConnection() {
+    try {
+      chatSocketDataSource.closeConnection();
+      return const Right(true);
+    } on CloseConnectionSocketException {
+      return const Left(AppError(errorType: ErrorType.socket));
+    }
+  }
+
+  @override
+  Future<Either<AppError, bool>> newConnection() async {
+    try {
+      final user = await authenticationLocalDataSource.getUserData();
+      if (user?.id == null) return const Right(false);
+      chatSocketDataSource.newConnection(
+          id: user?.id ?? '', name: user?.name ?? '');
+      return const Right(true);
+    } catch (e) {
+      return const Left(AppError(errorType: ErrorType.socket));
+    }
+  }
+
+  @override
+  Future<Either<AppError, bool>> addNewMessage(
+      {required bool isGroup,
+      required GroupEntity group,
+      required PersonalEntity personal,
+      required String content,
+      FileEntity? file}) async {
+    try {
+      final sender = await authenticationLocalDataSource.getUserData();
+      final message = MessageModel(
+        content: content,
+        sender: SenderModel(
+            sId: sender?.id,
+            name: sender?.name?.split(' ').first,
+            img: sender?.image),
+        file: file == null ? null : FileModel.fromEntity(file),
+        contentType: _contentTypeFor(file),
+        status: 'open',
+        likes: [],
+        replies: [],
+      );
+      await _sendOrQueue(
+        type: EventEnum.sendMessage,
+        payload: {
+          'chat': _chat(isGroup, group, personal),
+          'newDiscussion': MessageModel.toSocketMap(message),
+        },
+        send: (data) => chatSocketDataSource.newDiscussion(data: data),
+        offlineToast: 'offline_message_queued',
+      );
+      return const Right(true);
+    } catch (e) {
+      return const Left(AppError(errorType: ErrorType.socket));
+    }
+  }
+
+  @override
+  Future<Either<AppError, bool>> changeMessageStatus({
+    required bool isGroup,
+    required GroupEntity group,
+    required PersonalEntity personal,
+    required String status,
+    required String discussionId,
+  }) async {
+    try {
+      final sender = await authenticationLocalDataSource.getUserData();
+      await _sendOrQueue(
+        type: EventEnum.changeMessageStatus,
+        payload: {
+          'chat': _chat(isGroup, group, personal),
+          'status': status,
+          'discussionId': discussionId,
+          'userId': sender?.id,
+          'userName': sender?.name,
+          'userImg': sender?.image,
+        },
+        send: (data) => chatSocketDataSource.changeMessageStatus(data: data),
+        offlineToast: 'offline_status_queued',
+      );
+      return const Right(true);
+    } catch (e) {
+      return const Left(AppError(errorType: ErrorType.socket));
+    }
+  }
+
+  @override
+  Future<Either<AppError, bool>> editDiscussion(
+      {required bool isGroup,
+      required GroupEntity group,
+      required PersonalEntity personal,
+      required String discussionId,
+      required String discussionContent}) async {
+    try {
+      await _sendOrQueue(
+        type: EventEnum.editMessage,
+        payload: {
+          'chat': _chat(isGroup, group, personal),
+          'discussion': {'_id': discussionId, 'content': discussionContent},
+        },
+        send: (data) => chatSocketDataSource.editDiscussion(data: data),
+        offlineToast: 'offline_edit_queued',
+      );
+      return const Right(true);
+    } catch (e) {
+      return const Left(AppError(errorType: ErrorType.socket));
+    }
+  }
+
+  @override
+  Future<Either<AppError, bool>> newReplay({
+    required String discussionId,
+    required bool isGroup,
+    required GroupEntity group,
+    required PersonalEntity personal,
+    required String content,
+    String? contentType,
+    FileEntity? file,
+  }) async {
+    try {
+      final sender = await authenticationLocalDataSource.getUserData();
+      final reply = ReplayModel(
+        sender: SenderModel(
+            sId: sender?.id, name: sender?.name, img: sender?.image),
+        content: content,
+        contentType: _contentTypeFor(file),
+        file: file != null ? FileModel.fromEntity(file) : null,
+      );
+      await _sendOrQueue(
+        type: EventEnum.sendReplay,
+        payload: {
+          'chat': _chat(isGroup, group, personal),
+          'discussionId': discussionId,
+          'newReply': ReplayModel.toSocketMap(reply),
+        },
+        send: (data) => chatSocketDataSource.newReplay(data: data),
+        offlineToast: 'offline_message_queued',
+      );
+      return const Right(true);
+    } catch (e) {
+      return const Left(AppError(errorType: ErrorType.socket));
+    }
+  }
+
+  @override
+  Future<Either<AppError, bool>> removeNewNotifications(
+      {required String chatId}) async {
+    try {
+      await _sendOrQueue(
+        type: EventEnum.removeNewNotifications,
+        payload: {'chatId': chatId},
+        send: (data) =>
+            chatSocketDataSource.removeNewNotifications(data: data),
+      );
+      return const Right(true);
+    } catch (e) {
+      return const Left(AppError(errorType: ErrorType.socket));
+    }
+  }
+
+  @override
+  Future<Either<AppError, bool>> shareDiscussion({
+    required MessagesEntity message,
+    required bool isGroup,
+    required GroupEntity group,
+    required PersonalEntity personal,
+    required FileEntity? file,
+  }) async {
+    try {
+      final userData = await authenticationLocalDataSource.getUserData();
+      final shared = MessageModel.fromEntity(message);
+      await _sendOrQueue(
+        type: EventEnum.shareMessage,
+        payload: {
+          'chat': _chat(isGroup, group, personal),
+          'newDiscussion': MessageModel.toSocketMap(shared),
+          'userId': userData?.id,
+          'userName': userData?.name,
+          'userImg': userData?.image,
+        },
+        send: (data) => chatSocketDataSource.shareDiscussion(data: data),
+        offlineToast: 'offline_message_queued',
+      );
+      return const Right(true);
+    } catch (e) {
+      return const Left(AppError(errorType: ErrorType.socket));
+    }
+  }
+
+  @override
+  Future<Either<AppError, bool>> updateGroupInfo(
+      {required GroupEntity group,
+      required List<String> oldAndNewMembers,
+      required String? logo}) async {
+    try {
+      final user = await authenticationLocalDataSource.getUserData();
+      final members = <String>{
+        if (user?.id != null) user!.id!,
+        ...oldAndNewMembers,
+      }.toList();
+      chatSocketDataSource.updateGroupInfo(
+        data: jsonEncode({
+          'chat': GroupModel.toChatMap(GroupModel.fromEntity(group)),
+          'oldAndNewMembers': members,
+          'logo': logo,
+        }),
+      );
+      return const Right(true);
+    } catch (e) {
+      return const Left(AppError(errorType: ErrorType.socket));
+    }
+  }
+
+  @override
+  Future<Either<AppError, bool>> likeMessage(
+      {required bool isGroup,
+      required GroupEntity group,
+      required PersonalEntity personal,
+      required String type,
+      required String discussionId}) async {
+    try {
+      final user = await authenticationLocalDataSource.getUserData();
+      await _sendOrQueue(
+        type: EventEnum.likeMessage,
+        payload: {
+          'chat': _chat(isGroup, group, personal),
+          'type': type,
+          'discussionId': discussionId,
+          'userId': user?.id,
+          'userName': user?.name,
+          'userImg': user?.image,
+        },
+        send: (data) => chatSocketDataSource.likeMessage(data: data),
+        offlineToast: 'offline_like_queued',
+      );
+      return const Right(true);
+    } catch (e) {
+      return const Left(AppError(errorType: ErrorType.socket));
+    }
+  }
+
+  @override
+  Future<Either<AppError, bool>> fetchOldEvents() async {
+    try {
+      chatSocketDataSource.fetchOldEvents();
+      return const Right(true);
+    } catch (e) {
+      return const Left(AppError(errorType: ErrorType.socket));
+    }
+  }
+
+  @override
+  Future<Either<AppError, bool>> sendOfflineEvents() async {
+    try {
+      final events =
+          await offlineEventsLocalDataSource.getAllOfflineEvents() ?? [];
+      for (final event in events) {
+        final data = '${event.data}';
+        final type = event.type;
+        if (type == EventEnum.sendMessage.name) {
+          chatSocketDataSource.newDiscussion(data: data);
+        } else if (type == EventEnum.changeMessageStatus.name) {
+          chatSocketDataSource.changeMessageStatus(data: data);
+        } else if (type == EventEnum.editMessage.name) {
+          chatSocketDataSource.editDiscussion(data: data);
+        } else if (type == EventEnum.sendReplay.name) {
+          chatSocketDataSource.newReplay(data: data);
+        } else if (type == EventEnum.removeNewNotifications.name) {
+          chatSocketDataSource.removeNewNotifications(data: data);
+        } else if (type == EventEnum.shareMessage.name) {
+          chatSocketDataSource.shareDiscussion(data: data);
+        } else if (type == EventEnum.likeMessage.name) {
+          chatSocketDataSource.likeMessage(data: data);
+        }
+        await offlineEventsLocalDataSource.deleteEvent(id: event.id ?? -1);
+      }
+      return const Right(true);
+    } on GetOfflineEventsCountException {
+      return const Left(AppError(errorType: ErrorType.database));
+    } on DeleteOfflineEventsException {
+      return const Left(AppError(errorType: ErrorType.database));
+    } catch (e) {
+      return const Left(AppError(errorType: ErrorType.socket));
+    }
+  }
+}

@@ -44,8 +44,6 @@ class ChatRepositoryImpl extends ChatRepository {
   @override
   Future<Either<AppError, ChatEntity>> fetchUserChat() async {
     try {
-      final localData = await groupChatLocalDataSource.getGroupCount() +
-          await personalLocalDataSource.getPersonalCount();
       // && localData == 0
       if (await networkInfo.isConnected) {
         final token = await authenticationLocalDataSource.getUserToken();

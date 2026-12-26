@@ -1,1 +1,1 @@
-abstract class IndividualChatRepository {}
+abstract class IndividualChatRepository {}

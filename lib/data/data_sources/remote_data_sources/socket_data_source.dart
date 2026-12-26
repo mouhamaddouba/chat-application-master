@@ -1,7 +1,6 @@
 import 'package:chat_application/data/core/socket_client.dart';
 import 'package:chat_application/data/core/socket_constant.dart';
 import 'package:chat_application/data/core/unathorised_exception.dart';
-import 'package:chat_application/data/models/group_model.dart';
 import 'package:chat_application/main.dart';
 
 abstract class SocketDataSource {

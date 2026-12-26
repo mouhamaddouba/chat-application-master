@@ -1,32 +1,35 @@
 import 'dart:convert';
-import 'package:chat_application/common/constants/languages.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter/cupertino.dart';
 
+import 'package:chat_application/common/constants/languages.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+
+/// Strings from assets/languages/<code>.json, with English as the fallback.
 class AppLocalizations {
   final Locale locale;
 
   AppLocalizations(this.locale);
 
-  static AppLocalizations? of(context) =>
+  static AppLocalizations? of(BuildContext context) =>
       Localizations.of<AppLocalizations>(context, AppLocalizations);
 
-  Map<String, String>? _localizedStrings;
+  Map<String, String> _strings = const {};
+  Map<String, String> _fallback = const {};
+
+  static Future<Map<String, String>> _read(String code) async {
+    final jsonString =
+        await rootBundle.loadString('assets/languages/$code.json');
+    final Map<String, dynamic> jsonMap = json.decode(jsonString);
+    return jsonMap.map((key, value) => MapEntry(key, value.toString()));
+  }
 
   Future<bool> load() async {
-    final jsonString = await rootBundle
-        .loadString('assets/languages/${locale.languageCode}.json');
-    final Map<String, dynamic> jsonMap = json.decode(jsonString);
-
-    _localizedStrings =
-        jsonMap.map((key, value) => MapEntry(key, value.toString()));
+    _strings = await _read(locale.languageCode);
+    _fallback = locale.languageCode == 'en' ? _strings : await _read('en');
     return true;
   }
 
-  String? translate(String key) {
-    return _localizedStrings![key];
-  }
+  String? translate(String key) => _strings[key] ?? _fallback[key];
 
   static const LocalizationsDelegate<AppLocalizations> delegate =
       _AppLocalizationDelegate();
@@ -36,16 +39,13 @@ class _AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationDelegate();
 
   @override
-  bool isSupported(Locale locale) {
-    return Languages.languages
-        .map((e) => e.code)
-        .toList()
-        .contains(locale.languageCode);
-  }
+  bool isSupported(Locale locale) => Languages.languages
+      .map((e) => e.code)
+      .contains(locale.languageCode);
 
   @override
   Future<AppLocalizations> load(Locale locale) async {
-    AppLocalizations localizations = AppLocalizations(locale);
+    final localizations = AppLocalizations(locale);
     await localizations.load();
     return localizations;
   }

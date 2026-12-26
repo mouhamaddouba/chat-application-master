@@ -1,17 +1,9 @@
-import 'dart:ui';
-
 import 'package:bloc/bloc.dart';
-import 'package:chat_application/main.dart';
+import 'package:flutter/widgets.dart';
 
-
+/// Whether the app is in the foreground.
 class GetCurrentLifeCycleStateCubit extends Cubit<AppLifecycleState> {
-  @override
-  AppLifecycleState state = AppLifecycleState.detached;
-  GetCurrentLifeCycleStateCubit() : super(AppLifecycleState.detached);
+  GetCurrentLifeCycleStateCubit() : super(AppLifecycleState.resumed);
 
-  getCurrentState(AppLifecycleState lifeCycleState){
-    state = lifeCycleState;
-    logger.i(state);
-    emit(state);
-  }
+  void getCurrentState(AppLifecycleState lifeCycleState) => emit(lifeCycleState);
 }

@@ -8,19 +8,23 @@ import 'package:chat_application/domain/usecases/fetch_old_messages.dart';
 import 'package:chat_application/domain/usecases/save_one_message.dart';
 import 'package:chat_application/presentation/cubits/fetch_archive_messages/fetch_archive_messages_cubit.dart';
 import 'package:chat_application/presentation/cubits/fetch_chat/fetch_chat_cubit.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/widgets.dart';
 
 part 'fetch_messages_state.dart';
 
+/// The discussions of the open conversation, newest first.
 class FetchMessagesCubit extends Cubit<FetchMessagesState> {
   final FetchOldMessages fetchOldMessages;
   final SaveOneMessage saveOneMessage;
   final UpdateMessage discussionEvents;
   final FetchChatCubit fetchChatCubit;
-
   final FetchArchiveMessagesCubit fetchArchiveMessagesCubit;
+
   List<MessagesEntity> messages = [];
-  late MessagesEntity messageEntity;
+
+  /// The chat that is open right now (empty when none).
+  String currentChatId = '';
+
   FetchMessagesCubit({
     required this.fetchOldMessages,
     required this.saveOneMessage,
@@ -29,99 +33,93 @@ class FetchMessagesCubit extends Cubit<FetchMessagesState> {
     required this.fetchArchiveMessagesCubit,
   }) : super(FetchMessagesInitial());
 
-  fetchMessage(
+  void _publish() =>
+      emit(FetchMessagesSuccessfully(messages: List.unmodifiable(messages)));
+
+  Future<void> fetchMessage(
       {required BuildContext context,
       required String chatId,
       required int limit,
       required int offset}) async {
+    currentChatId = chatId;
+    messages = [];
     emit(FetchMessagesLoading());
     final messagesResponse =
         await fetchOldMessages.call(MessagesParams(chatId, limit, offset));
+    if (chatId != currentChatId) return; // the user moved on
     messagesResponse.fold((l) {
-      final message = convertLeftToErrorMessage(context, error: l);
+      final message =
+          context.mounted ? convertLeftToErrorMessage(context, error: l) : '';
       emit(FetchMessagesError(message: message));
     }, (messageList) {
-      messages = messageList;
-      emit(FetchMessagesSuccessfully(messages: messages));
+      messages = List.of(messageList);
+      _publish();
     });
   }
 
-  newMessage(MessagesEntity newMessage) async {
-    //TODO: remove id if the id founded
+  void leaveChat() => currentChatId = '';
+
+  MessagesEntity? _find(String id) {
+    for (final m in messages) {
+      if (m.sId == id) return m;
+    }
+    return null;
+  }
+
+  Future<void> newMessage(MessagesEntity newMessage) async {
     await saveOneMessage.call(newMessage);
     fetchChatCubit.addNewNotification(
         chatId: newMessage.chatId ?? '',
-        lastMessage: newMessage.contentType != 'text'
+        lastMessage: newMessage.contentType != 'text' &&
+                (newMessage.content ?? '').isEmpty
             ? newMessage.fileEntity?.name ?? ''
             : newMessage.content ?? '',
-        userId: newMessage.senderEntity?.sId);
-    if (newMessage.chatId == messages.first.chatId) {
+        userId: newMessage.senderEntity?.sId,
+        lastMessageEntity: newMessage);
+    if (newMessage.chatId != null &&
+        newMessage.chatId == currentChatId &&
+        _find(newMessage.sId ?? '') == null) {
       messages.insert(0, newMessage);
-      emit(FetchMessagesInitial());
-      emit(FetchMessagesSuccessfully(messages: messages));
+      _publish();
     }
   }
 
-  addLike(String messageId, String likeOwnerId) async {
-    for (int i = 0; i < messages.length; i++) {
-      if (messages[i].sId == messageId) {
-        messages[i].likesList.add(likeOwnerId);
-        messageEntity = messages[i];
-      }
-    }
-    await discussionEvents.call(messageEntity);
-    emit(FetchMessagesInitial());
-    emit(FetchMessagesSuccessfully(messages: messages));
+  Future<void> _update(String messageId, void Function(MessagesEntity m) change) async {
+    final message = _find(messageId);
+    if (message == null) return;
+    change(message);
+    _publish();
+    await discussionEvents.call(message);
   }
 
-  removeLike(String messageId, String likeOwnerId) async {
-    for (int i = 0; i < messages.length; i++) {
-      if (messages[i].sId == messageId) {
-        messages[i].likesList.remove(likeOwnerId);
-        messageEntity = messages[i];
-      }
-    }
-    await discussionEvents.call(messageEntity);
-    emit(FetchMessagesInitial());
-    emit(FetchMessagesSuccessfully(messages: messages));
-  }
+  Future<void> addLike(String messageId, String likeOwnerId) =>
+      _update(messageId, (m) {
+        if (!m.likesList.contains(likeOwnerId)) {
+          m.likesList = [...m.likesList, likeOwnerId];
+        }
+      });
 
-  addReplay(String messageId, ReplayEntity newReplay) async {
-    for (int i = 0; i < messages.length; i++) {
-      if (messages[i].sId == messageId) {
-        messages[i].replyList.add(newReplay);
-        messageEntity = messages[i];
-        await discussionEvents.call(messageEntity);
-      }
-    }
-    emit(FetchMessagesInitial());
-    emit(FetchMessagesSuccessfully(messages: messages));
-  }
+  Future<void> removeLike(String messageId, String likeOwnerId) =>
+      _update(messageId, (m) {
+        m.likesList = m.likesList.where((id) => id != likeOwnerId).toList();
+      });
 
-  changeMessageStatus(String messageId, String status) async {
-    for (int i = 0; i < messages.length; i++) {
-      if (messages[i].sId == messageId) {
-        messages[i].status = status;
-        messageEntity = messages[i];
-        await discussionEvents.call(messageEntity);
-      }
-    }
+  Future<void> addReplay(String messageId, ReplayEntity newReplay) =>
+      _update(messageId, (m) {
+        if (newReplay.sId != null &&
+            m.replyList.any((r) => r.sId == newReplay.sId)) {
+          return;
+        }
+        m.replyList = [...m.replyList, newReplay];
+      });
+
+  Future<void> changeMessageStatus(String messageId, String status) async {
     if (status == 'close') {
       fetchArchiveMessagesCubit.removeMessage(messageId: messageId);
     }
-    emit(FetchMessagesInitial());
-    emit(FetchMessagesSuccessfully(messages: messages));
+    await _update(messageId, (m) => m.status = status);
   }
 
-  editMessage(String messageId, String content) async {
-    for (int i = 0; i < messages.length; i++) {
-      if (messages[i].sId == messageId) {
-        messages[i].content = content;
-        messageEntity = messages[i];
-      }
-    }
-    await discussionEvents.call(messageEntity);
-    emit(FetchMessagesInitial());
-    emit(FetchMessagesSuccessfully(messages: messages));
-  }
+  Future<void> editMessage(String messageId, String content) =>
+      _update(messageId, (m) => m.content = content);
 }

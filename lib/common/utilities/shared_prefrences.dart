@@ -1,6 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-spSetValue(String key, dynamic value) async {
+Future<void> spSetValue(String key, dynamic value) async {
   SharedPreferences prefs = await SharedPreferences.getInstance();
   await prefs.setString(key, value);
   print("*** (local <sp>) save $key in shared preferences successfully");

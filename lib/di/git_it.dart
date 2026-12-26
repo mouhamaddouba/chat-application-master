@@ -1,3 +1,5 @@
+import 'package:chat_application/data/core/app_config.dart';
+import 'package:chat_application/data/mock/in_app_mock_server.dart';
 import 'package:chat_application/data/core/api_client.dart';
 import 'package:chat_application/data/core/network_info.dart';
 import 'package:chat_application/data/core/socket_client.dart';
@@ -87,7 +89,6 @@ import '../domain/repositories/app_repository.dart';
 import '../domain/usecases/change_font_size.dart';
 import '../domain/usecases/get_preferred_font_size.dart';
 import '../presentation/cubits/archive_discussion/archive_discussion_cubit.dart';
-import '../presentation/cubits/chat_tab/chat_tab_cubit.dart';
 import '../presentation/cubits/cubit/get_current_life_cycle_state_cubit.dart';
 import '../presentation/cubits/font/font_cubit.dart';
 import '../presentation/cubits/languages/languages_cubit.dart';
@@ -97,14 +98,24 @@ import '../presentation/cubits/who_is_the_message/who_is_the_message_cubit.dart'
 
 final getItInstance = GetIt.I;
 
+/// Set by tests so the demo server stays quiet and timers don't leak.
+bool isTestMode = false;
+
 Future init() async {
   ///LIBRARY
-  getItInstance.registerLazySingleton<Client>(() => Client());
+  if (AppConfig.useMockApi) {
+    final server = InAppMockServer(lively: AppConfig.mockLively && !isTestMode);
+    getItInstance.registerSingleton<InAppMockServer>(server);
+    getItInstance.registerLazySingleton<Client>(() => server.httpClient);
+    getItInstance.registerLazySingleton(
+        () => SocketClient(connector: server.connectSocket));
+  } else {
+    getItInstance.registerLazySingleton<Client>(() => Client());
+    getItInstance.registerLazySingleton(() => SocketClient());
+  }
   getItInstance.registerLazySingleton<AudioPlayer>(() => AudioPlayer());
   getItInstance
       .registerLazySingleton<ApiClient>(() => ApiClient(getItInstance()));
-
-  getItInstance.registerLazySingleton(() => SocketClient());
 
   getItInstance.registerLazySingleton(() => Logger(
           printer: PrettyPrinter(

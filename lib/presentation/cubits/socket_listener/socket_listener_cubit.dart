@@ -9,7 +9,6 @@ import 'package:chat_application/presentation/cubits/fetch_messages/fetch_messag
 import 'package:chat_application/presentation/cubits/user_status/user_status_cubit.dart';
 
 import '../../../common/utilities/notification_service.dart';
-import '../../../main.dart';
 import '../who_is_the_message/who_is_the_message_cubit.dart';
 
 class SocketListenerCubit extends Cubit<bool> {
@@ -24,8 +23,9 @@ class SocketListenerCubit extends Cubit<bool> {
       required this.fetchChatCubit})
       : super(false);
 
-  receiveEventFromServer(dynamic data) {
-    String type = data['type'];
+  void receiveEventFromServer(dynamic data) {
+    if (data is! Map) return;
+    final String type = '${data['type']}';
     if (type == 'newConnection') {
       String userId = data['user']['_id'];
       userStatusCubit.addOnlineUser(userId);
@@ -37,16 +37,14 @@ class SocketListenerCubit extends Cubit<bool> {
       MessagesEntity message = messageModel;
       final chatId = data['data']['chat']['_id'];
       final chatType = data['data']['chat']['type'];
+      message.chatId ??= chatId;
       fetchMessagesCubit.newMessage(message);
       NotificationService.chatType = chatType;
       NotificationService.newMessage = message;
-      message.chatId = chatId;
       whoIsTheMessageCubit.whoIsTheMessageFor(
-        senderId: message.senderEntity!.sId ?? '',
+        senderId: message.senderEntity?.sId ?? '',
         chatId: chatId,
       );
-      logger.w(message.content);
-      logger.w(message.senderEntity?.name);
     } else if (type == 'likeDiscussion') {
       final messageId = data['data']['discussionId'];
       final likeOwnerId = data['data']['userId'];
@@ -72,8 +70,11 @@ class SocketListenerCubit extends Cubit<bool> {
       GroupModel group = GroupModel();
       final groupData = data['data']['chat'];
       group = GroupModel.fromJson(groupData);
-      group.membersIds = data['data']['oldAndNewMembers'].cast<String>();
-      group.logo = data['data']['logo'];
+      group.membersIds =
+          ((data['data']['oldAndNewMembers'] as List?) ?? const [])
+              .map((e) => '$e')
+              .toList();
+      group.logo = data['data']['logo'] ?? group.logo;
       fetchChatCubit.updateGroupInfo(group: group);
     }
   }

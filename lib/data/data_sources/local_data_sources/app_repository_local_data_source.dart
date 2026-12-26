@@ -15,7 +15,7 @@ class AppRepositoryLocalDataSourceImpl extends AppRepositoryLocalDataSource {
     final language = languageBox.get('preferredLanguage');
 
     if (language == null) {
-      return 'en';
+      return 'ar';
     }
     return language;
   }

@@ -1,6 +1,9 @@
+import 'app_config.dart';
+
 class ApiConstants {
-  static const String baseUrl =
-      'https://smagroup.gyoumu.cloud/server/web/index.php';
+  ApiConstants._();
+
+  static String get baseUrl => AppConfig.apiBaseUrl;
 
   ///Authentication Urls
   static const String loginUrl = '/users/login';

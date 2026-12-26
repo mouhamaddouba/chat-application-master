@@ -2,8 +2,7 @@ import 'package:bloc/bloc.dart';
 import 'package:chat_application/domain/entities/file_entity.dart';
 import 'package:chat_application/domain/entities/file_param.dart';
 import 'package:chat_application/domain/usecases/uploade_file.dart';
-import 'package:chat_application/main.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../common/utilities/convert_left_to_error_message.dart';
 
@@ -13,7 +12,7 @@ class UploadFileCubit extends Cubit<UploadFileState> {
   final UploadeFile uploadFile;
   UploadFileCubit(this.uploadFile) : super(UploadFileInitial());
 
-  uploadAttachment({
+  Future<void> uploadAttachment({
     required BuildContext context,
     required String fileName,
     required String filePath,

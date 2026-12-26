@@ -1,77 +1,62 @@
-import 'package:chat_application/di/git_it.dart';
 import 'package:chat_application/domain/entities/message_entity.dart';
-import 'package:chat_application/domain/entities/user_entity.dart';
-import 'package:chat_application/presentation/cubits/get_user_data/get_user_data_cubit.dart';
-import 'package:chat_application/presentation/screens/chat/chat_screen.dart';
-import 'package:chat_application/presentation/themes/app_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:path/path.dart';
 
 import '../../main.dart';
 
+/// Shows a system notification for a new discussion from someone else.
 class NotificationService {
+  NotificationService._();
+
   static MessagesEntity? newMessage;
   static String? chatType;
-  static int i = 0;
-  static int channelId = 0;
-  static String? senderId;
-  static List message = [];
-  static GetUserDataCubit getUserDataCubit = getItInstance<GetUserDataCubit>();
+  static final FlutterLocalNotificationsPlugin _plugin =
+      FlutterLocalNotificationsPlugin();
+  static bool _ready = false;
+  static int _nextId = 0;
 
-  static Future<void> notificationPlay(BuildContext context) async {
-    final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
-        FlutterLocalNotificationsPlugin();
+  static Future<void> _init() async {
+    if (_ready) return;
+    const settings = InitializationSettings(
+      android: AndroidInitializationSettings('telework_chat_icon'),
+      iOS: DarwinInitializationSettings(),
+    );
+    await _plugin.initialize(settings: settings);
+    _ready = true;
+  }
 
-    void selectNotification(String? payload) async {
-      if (payload != null) {
-        debugPrint('notification payload: $payload');
-      }
-      i = 0;
-      await flutterLocalNotificationsPlugin.cancel(channelId);
-      //    await Navigator.push(
-      //   context,
-      //   MaterialPageRoute<void>(builder: (context) => ChatScreen(user:user??UserEntity())),
-      // );
+  /// [context] is kept for old call sites and is not used.
+  static Future<void> notificationPlay([BuildContext? context]) async {
+    final message = newMessage;
+    if (message == null || kIsWeb) return;
+    try {
+      await _init();
+      const details = NotificationDetails(
+        android: AndroidNotificationDetails(
+          'discussions',
+          'Discussions',
+          channelDescription: 'New discussions in your chats',
+          importance: Importance.max,
+          priority: Priority.high,
+          icon: 'telework_chat_icon',
+          color: Color(0xFF5B5BD6),
+          channelShowBadge: true,
+          sound: RawResourceAndroidNotificationSound('outside_chat'),
+        ),
+        iOS: DarwinNotificationDetails(),
+      );
+      final body = (message.content ?? '').isNotEmpty
+          ? message.content
+          : message.fileEntity?.name;
+      await _plugin.show(
+        id: _nextId++ % 1000,
+        title: message.senderEntity?.name,
+        body: body,
+        notificationDetails: details,
+      );
+    } catch (e) {
+      logger.w('Notification failed: $e');
     }
-
-    const AndroidInitializationSettings initializationSettingsAndroid =
-        AndroidInitializationSettings('telework_chat_icon');
-    IOSInitializationSettings initializationSettingsIOS =
-        const IOSInitializationSettings();
-    final InitializationSettings initializationSettings =
-        InitializationSettings(
-      android: initializationSettingsAndroid,
-      iOS: initializationSettingsIOS,
-    );
-    await flutterLocalNotificationsPlugin.initialize(initializationSettings,
-        onSelectNotification: selectNotification);
-
-    AndroidNotificationDetails androidPlatformChannelSpecifics =
-        AndroidNotificationDetails(
-      newMessage?.senderEntity?.sId ?? '',
-      'chat app channel name',
-      channelDescription: 'chat app channel description',
-      importance: Importance.max,
-      priority: Priority.high,
-      icon: 'telework_chat_icon',
-      color: AppColors.cornflowerBlue,
-      channelShowBadge: true,
-      sound: const RawResourceAndroidNotificationSound('outside_chat'),
-      ticker: 'ticker',
-    );
-    NotificationDetails platformChannelSpecifics =
-        NotificationDetails(android: androidPlatformChannelSpecifics);
-    await flutterLocalNotificationsPlugin.show(
-      senderId == newMessage?.senderEntity?.sId ? i - 1 : i,
-      newMessage?.senderEntity?.name,
-      // ignore: unnecessary_brace_in_string_interps
-      '${newMessage?.content}',
-      platformChannelSpecifics,
-    );
-
-    senderId = newMessage?.senderEntity?.sId ?? '';
-    channelId = i;
-    message.add(newMessage?.content);
   }
 }

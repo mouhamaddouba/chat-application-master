@@ -10,12 +10,12 @@ class FontCubit extends Cubit<double> {
   FontCubit({required this.getPreferredFont, required this.updateFont})
       : super(1.1);
 
-  onChangeFontSize(double textSize) async {
+  Future<void> onChangeFontSize(double textSize) async {
     await updateFont(textSize);
     loadPreferredFontSize();
   }
 
-  loadPreferredFontSize() async {
+  Future<void> loadPreferredFontSize() async {
     final response = await getPreferredFont(NoParams());
     emit(
       response.fold(

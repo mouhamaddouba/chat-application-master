@@ -1,0 +1,7 @@
+name: telework_server
+description: Stand-in TeleworkPro server (REST + WebSocket) for local development.
+publish_to: none
+version: 1.0.0
+
+environment:
+  sdk: ^3.10.0

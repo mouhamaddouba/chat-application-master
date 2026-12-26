@@ -8,7 +8,7 @@ class WhoIsTheMessageCubit extends Cubit<String> {
     required this.getUserData,
   }) : super('');
 
-  whoIsTheMessageFor({required String senderId, required String chatId}) async {
+  Future<void> whoIsTheMessageFor({required String senderId, required String chatId}) async {
     final user = await getUserData.call(NoParams());
     user.fold((l) {}, (userData) {
       if (senderId != userData!.id) {

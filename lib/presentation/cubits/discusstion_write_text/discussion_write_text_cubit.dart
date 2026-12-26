@@ -1,1 +1,9 @@
-import 'package:bloc/bloc.dart';class DiscussionWriteTextCubit extends Cubit<String> {  DiscussionWriteTextCubit() : super("");  changeText(String text) {    emit(text);  }}
+import 'package:bloc/bloc.dart';
+
+class DiscussionWriteTextCubit extends Cubit<String> {
+  DiscussionWriteTextCubit() : super("");
+
+  void changeText(String text) {
+    emit(text);
+  }
+}

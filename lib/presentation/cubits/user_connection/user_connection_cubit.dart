@@ -15,11 +15,11 @@ class UserConnectionCubit extends Cubit<bool> {
       required this.newConnection})
       : super(false);
 
-  connection() {
+  void connection() {
     newConnection.call(NoParams());
   }
 
-  disConnection() {
+  void disConnection() {
     closeConnection.call(NoParams());
   }
 }

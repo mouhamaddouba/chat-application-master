@@ -23,7 +23,6 @@ class MessageModel extends MessagesEntity {
   @override
   String? contentType;
 
-  @override
   MessageModel(
       {this.sId,
       this.chatId,
@@ -107,11 +106,21 @@ class MessageModel extends MessagesEntity {
     );
   }
 
-  static String toStringFy(MessageModel? m) {
-    return '"newDiscussion":{"sender":{"_id":"${m?.sender?.sId}","name":"${m?.sender?.name}","img":"${m?.sender?.img}"},"content":"${m?.content}","replies":[],"likes":[],"status":"open"}';
-  }
-
-  static String toStringFyWithFile(MessageModel? m) {
-    return '"newDiscussion":{"sender":{"_id":"${m?.sender?.sId}","name":"${m?.sender?.name}","img":"${m?.sender?.img}"},"content":"${m?.content}","contentType":"${m?.contentType}","file":{"name":"${m?.file?.name}","url":"${m?.file?.url}","size":"${m?.file?.size}","ext":"${m?.file?.ext}"},"replies":[],"likes":[],"status":"open"}';
-  }
+  /// The `newDiscussion` object sent to the socket server.
+  static Map<String, dynamic> toSocketMap(MessageModel m) => {
+        'sender': {
+          '_id': m.sender?.sId,
+          'name': m.sender?.name,
+          'img': m.sender?.img,
+        },
+        'content': m.content,
+        if (m.file != null && m.file?.url != null) ...{
+          'contentType': m.contentType,
+          'file': m.file!.toJson(),
+        } else
+          'contentType': 'text',
+        'replies': const [],
+        'likes': const [],
+        'status': 'open',
+      };
 }

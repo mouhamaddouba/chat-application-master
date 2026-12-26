@@ -5,7 +5,7 @@ import 'package:chat_application/domain/entities/group_entitiy.dart';
 import 'package:chat_application/domain/entities/personal_entity.dart';
 import 'package:chat_application/domain/usecases/edit_discussion.dart';
 import 'package:chat_application/presentation/cubits/fetch_messages/fetch_messages_cubit.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/widgets.dart';
 
 part 'edit_discussion_state.dart';
 
@@ -17,7 +17,7 @@ class EditDiscussionCubit extends Cubit<EditDiscussionState> {
     required this.fetchMessagesCubit,
   }) : super(EditDiscussionInitial());
 
-  editMessage({
+  Future<void> editMessage({
     required BuildContext context,
     required bool isGroup,
     required GroupEntity group,

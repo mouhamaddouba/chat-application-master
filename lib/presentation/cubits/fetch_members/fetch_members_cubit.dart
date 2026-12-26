@@ -1,5 +1,5 @@
 import 'package:bloc/bloc.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:chat_application/domain/usecases/fetch_members.dart';
 import '../../../common/utilities/convert_left_to_error_message.dart';
 import '../../../domain/entities/no_params.dart';
@@ -13,7 +13,7 @@ class FetchMembersCubit extends Cubit<FetchMembersState> {
     required this.fetchMembersFromLocal,
   }) : super(FetchMembersInitial());
 
-  fetchMembersFromLocalSource({required BuildContext context}) async {
+  Future<void> fetchMembersFromLocalSource({required BuildContext context}) async {
     emit(FetchMembersLoading());
     final membersFromLocal = await fetchMembersFromLocal.call(NoParams());
     membersFromLocal.fold((l) {

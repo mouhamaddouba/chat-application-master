@@ -1,1 +1,47 @@
-import 'package:bloc/bloc.dart';import 'package:chat_application/common/utilities/convert_left_to_error_message.dart';import 'package:chat_application/data/models/file_model.dart';import 'package:chat_application/data/models/message_model.dart';import 'package:chat_application/data/models/sender_model.dart';import 'package:chat_application/domain/entities/add_new_message_params.dart';import 'package:chat_application/domain/entities/file_entity.dart';import 'package:chat_application/domain/entities/group_entitiy.dart';import 'package:chat_application/domain/entities/no_params.dart';import 'package:chat_application/domain/entities/personal_entity.dart';import 'package:chat_application/domain/usecases/add_new_message.dart';import 'package:chat_application/domain/usecases/get_user_data.dart';import 'package:chat_application/presentation/cubits/fetch_messages/fetch_messages_cubit.dart';import 'package:flutter/cupertino.dart';part 'new_message_state.dart';class NewMessageCubit extends Cubit<NewMessageState> {  AddNewMessage addNewMessage;  FetchMessagesCubit fetchMessagesCubit;  GetUserData getUserData;  NewMessageCubit({    required this.fetchMessagesCubit,    required this.getUserData,    required this.addNewMessage,  }) : super(NewMessageInitial());  addMessage({    required BuildContext context,    required bool isGroup,    required GroupEntity group,    required PersonalEntity personal,    required String content,    FileEntity? file,  }) async {    emit(NewMessageLoading());    final response = await addNewMessage.call(AddNewMessageParams(        isGroup: isGroup,        group: group,        personal: personal,        content: content,        file: file));    final user = await getUserData.call(NoParams());    user.fold((l) {      ///    }, (userData) {      final MessageModel message = MessageModel(          sId: "-1",          chatId: isGroup ? group.sId : personal.sId,          contentType: file == null              ? 'text'              : (file.ext == 'png' || file.ext == 'jpg')                  ? 'image'                  : 'file',          content: file == null ? content : '',          file: FileModel(              name: file?.name,              ext: file?.ext,              url: file?.url,              size: file?.size),          sender: SenderModel(              sId: userData?.id, name: userData?.name, img: userData?.image));      //TODO: add unique id to the message      // fetchMessagesCubit.newMessage(message);    });    response.fold((l) {      final msg = convertLeftToErrorMessage(context, error: l);      emit(NewMessageError(message: msg));    }, (r) {      emit(NewMessageSuccessfully());    });  }}
+import 'package:bloc/bloc.dart';
+import 'package:chat_application/common/utilities/convert_left_to_error_message.dart';
+import 'package:chat_application/domain/entities/add_new_message_params.dart';
+import 'package:chat_application/domain/entities/file_entity.dart';
+import 'package:chat_application/domain/entities/group_entitiy.dart';
+import 'package:chat_application/domain/entities/personal_entity.dart';
+import 'package:chat_application/domain/usecases/add_new_message.dart';
+import 'package:chat_application/domain/usecases/get_user_data.dart';
+import 'package:chat_application/presentation/cubits/fetch_messages/fetch_messages_cubit.dart';
+import 'package:flutter/widgets.dart';
+
+part 'new_message_state.dart';
+
+class NewMessageCubit extends Cubit<NewMessageState> {
+  AddNewMessage addNewMessage;
+  FetchMessagesCubit fetchMessagesCubit;
+  GetUserData getUserData;
+  NewMessageCubit({
+    required this.fetchMessagesCubit,
+    required this.getUserData,
+    required this.addNewMessage,
+  }) : super(NewMessageInitial());
+
+  Future<void> addMessage({
+    required BuildContext context,
+    required bool isGroup,
+    required GroupEntity group,
+    required PersonalEntity personal,
+    required String content,
+    FileEntity? file,
+  }) async {
+    emit(NewMessageLoading());
+    final response = await addNewMessage.call(AddNewMessageParams(
+        isGroup: isGroup,
+        group: group,
+        personal: personal,
+        content: content,
+        file: file));
+    response.fold((l) {
+      final msg =
+          context.mounted ? convertLeftToErrorMessage(context, error: l) : '';
+      emit(NewMessageError(message: msg));
+    }, (r) {
+      emit(NewMessageSuccessfully());
+    });
+  }
+}

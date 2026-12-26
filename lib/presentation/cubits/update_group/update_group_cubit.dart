@@ -1,10 +1,9 @@
 import 'package:bloc/bloc.dart';
 import 'package:chat_application/common/utilities/convert_left_to_error_message.dart';
-import 'package:chat_application/common/utilities/show_toast_message.dart';
 import 'package:chat_application/domain/entities/group_entitiy.dart';
 import 'package:chat_application/domain/entities/update_group_params.dart';
 import 'package:chat_application/domain/usecases/update_group.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/widgets.dart';
 
 part 'update_group_state.dart';
 
@@ -13,7 +12,7 @@ class UpdateGroupCubit extends Cubit<UpdateGroupState> {
 
   UpdateGroupCubit({required this.updateGroup}) : super(UpdateGroupInitial());
 
-  editGroup({
+  Future<void> editGroup({
     required BuildContext context,
     required GroupEntity group,
     required List<String> oldAndNewMembers,

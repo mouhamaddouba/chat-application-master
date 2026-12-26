@@ -1,1 +1,26 @@
-import 'package:internet_connection_checker/internet_connection_checker.dart';abstract class NetworkInfo {  Future<bool> get isConnected;}class NetworkInfoImpl implements NetworkInfo {  NetworkInfoImpl();  @override  Future<bool> get isConnected async {    bool result = await InternetConnectionChecker().hasConnection;    return result;  }}
+import 'package:connectivity_plus/connectivity_plus.dart';
+
+import 'app_config.dart';
+
+abstract class NetworkInfo {
+  Future<bool> get isConnected;
+}
+
+class NetworkInfoImpl implements NetworkInfo {
+  NetworkInfoImpl({Connectivity? connectivity})
+      : _connectivity = connectivity ?? Connectivity();
+
+  final Connectivity _connectivity;
+
+  @override
+  Future<bool> get isConnected async {
+    // The in-app demo server lives inside the app, so it is always reachable.
+    if (AppConfig.useMockApi) return true;
+    try {
+      final results = await _connectivity.checkConnectivity();
+      return results.any((r) => r != ConnectivityResult.none);
+    } catch (_) {
+      return true;
+    }
+  }
+}

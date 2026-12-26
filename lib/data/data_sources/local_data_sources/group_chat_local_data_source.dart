@@ -2,7 +2,6 @@ import 'package:chat_application/data/tables/groups/group_table.dart';
 import 'package:hive/hive.dart';
 import '../../../main.dart';
 import '../../core/unathorised_exception.dart';
-import '../../tables/groups/group_table.dart';
 
 abstract class GroupChatLocalDataSource {
   Future<GroupTable?> getGroupData({required String groupId});

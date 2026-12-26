@@ -3,7 +3,7 @@ import 'package:chat_application/domain/entities/language_entity.dart';
 import 'package:chat_application/domain/entities/no_params.dart';
 import 'package:chat_application/domain/usecases/change_language.dart';
 import 'package:chat_application/domain/usecases/get_preferred_language.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:bloc/bloc.dart';
 
 class LanguageCubit extends Cubit<Locale> {

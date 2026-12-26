@@ -1,1 +1,10 @@
-enum EventEnum {  sendMessage,  sendReplay,  editMessage,  shareMessage,  likeMessage,  unLikeMessage,  changeMessageStatus,  removeNewNotifications}
+enum EventEnum {
+  sendMessage,
+  sendReplay,
+  editMessage,
+  shareMessage,
+  likeMessage,
+  unLikeMessage,
+  changeMessageStatus,
+  removeNewNotifications
+}

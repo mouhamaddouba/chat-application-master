@@ -1,15 +1,14 @@
 import 'package:bloc/bloc.dart';
 
-import '../../../main.dart';
 
 class SendBoxCubit extends Cubit<bool> {
   SendBoxCubit() : super(false);
 
-  viewSendBox() {
+  void viewSendBox() {
     emit(true);
   }
 
-  hideSendBox() {
+  void hideSendBox() {
     emit(false);
   }
 }

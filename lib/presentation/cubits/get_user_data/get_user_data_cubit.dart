@@ -1,7 +1,6 @@
 import 'package:bloc/bloc.dart';
 import 'package:chat_application/domain/entities/user_entity.dart';
-import 'package:equatable/equatable.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../common/utilities/convert_left_to_error_message.dart';
 import '../../../domain/entities/no_params.dart';
@@ -15,7 +14,7 @@ class GetUserDataCubit extends Cubit<GetUserDataState> {
   GetUserDataCubit( this.getUserData) : super(GetUserDataInitial());
 
 
-  fetchUserData({
+  Future<void> fetchUserData({
     required BuildContext context,
   }) async {
     emit(GetUserDataStateLoading());
@@ -23,10 +22,14 @@ class GetUserDataCubit extends Cubit<GetUserDataState> {
         await getUserData.call(NoParams());
       userDataResponse.fold((l) {
         final message = convertLeftToErrorMessage(context, error: l);
-       GetUserDataStateError(message: message);
+       emit(GetUserDataStateError(message: message));
 
       }, (user) {
-      emit(GetUserDataStateSuccessfully(userData: user!));
+      if (user == null) {
+        emit(GetUserDataStateError(message: ''));
+      } else {
+        emit(GetUserDataStateSuccessfully(userData: user));
+      }
     });
 }
 }

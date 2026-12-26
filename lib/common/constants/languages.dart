@@ -4,8 +4,8 @@ class Languages {
    Languages._();
 
   static List <LanguageEntity> languages = [
+     LanguageEntity(code: 'ar', value: 'العربية'),
      LanguageEntity(code: 'en', value: 'English'),
-     LanguageEntity(code: 'ar', value: 'arabic'),
-     LanguageEntity(code: 'ja', value: 'Japan'),
+     LanguageEntity(code: 'ja', value: '日本語'),
   ];
 }

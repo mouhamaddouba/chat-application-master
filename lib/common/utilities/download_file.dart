@@ -1,1 +1,10 @@
-import 'dart:io';import 'package:flutter/foundation.dart';import 'package:open_file/open_file.dart';import 'package:path_provider/path_provider.dart';var httpClient = HttpClient();Future<File> downloadFile(String url, String? filename) async {  var request = await httpClient.getUrl(Uri.parse(url));  var response = await request.close();  var bytes = await consolidateHttpClientResponseBytes(response);  String dir = (await getApplicationDocumentsDirectory()).path;  File file = File('$dir/$filename');  await file.writeAsBytes(bytes);  //this library to open file in shura  OpenFile.open(file.path);  return file;}
+import 'package:url_launcher/url_launcher.dart';
+
+/// Opens an attachment in the system viewer or the browser.
+Future<bool> openAttachment(String url) async {
+  final uri = Uri.tryParse(url);
+  if (uri == null || !(uri.isScheme('http') || uri.isScheme('https'))) {
+    return false;
+  }
+  return launchUrl(uri, mode: LaunchMode.externalApplication);
+}

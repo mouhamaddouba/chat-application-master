@@ -1,6 +1,6 @@
 import 'package:bloc/bloc.dart';
 import 'package:chat_application/common/utilities/show_toast_message.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../common/utilities/convert_left_to_error_message.dart';
 import '../../../domain/entities/message_entity.dart';
 import '../../../domain/entities/messages_params.dart';
@@ -14,7 +14,7 @@ class FetchArchiveMessagesCubit extends Cubit<FetchArchiveMessagesState> {
   FetchArchiveMessagesCubit(this.fetchArchivedMessages)
       : super(FetchArchiveMessagesInitial());
 
-  fetchArchiveMessages({
+  Future<void> fetchArchiveMessages({
     required BuildContext context,
     required String chatId,
     required int limit,
@@ -32,7 +32,7 @@ class FetchArchiveMessagesCubit extends Cubit<FetchArchiveMessagesState> {
     });
   }
 
-  removeMessage({required String messageId}) {
+  void removeMessage({required String messageId}) {
     for (int i = 0; i < messages.length; i++) {
       if (messages[i].sId == messageId) {
         messages.removeAt(i);

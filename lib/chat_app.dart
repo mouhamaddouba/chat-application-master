@@ -27,7 +27,8 @@ import 'package:chat_application/presentation/cubits/who_is_the_message/who_is_t
 import 'package:chat_application/presentation/screens/splash/splash_screen.dart';
 import 'package:chat_application/presentation/themes/app_colors.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -38,7 +39,7 @@ import 'common/utilities/show_toast_message.dart';
 import 'data/core/socket_client.dart';
 
 class ChatApp extends StatefulWidget {
-  const ChatApp({Key? key}) : super(key: key);
+  const ChatApp({super.key});
 
   @override
   State<ChatApp> createState() => _ChatAppState();
@@ -237,7 +238,7 @@ class _ChatAppState extends State<ChatApp> {
 }
 
 class LifeCycleManager extends StatefulWidget {
-  const LifeCycleManager({Key? key, required this.child}) : super(key: key);
+  const LifeCycleManager({super.key, required this.child});
 
   final Widget child;
 
@@ -255,7 +256,7 @@ class _LifeCycleManagerState extends State<LifeCycleManager>
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance?.addObserver(this);
+    WidgetsBinding.instance.addObserver(this);
     currentScreenCubit = getItInstance<CurrentScreenCubit>();
     playSoundCubit = getItInstance<PlaySoundCubit>();
     getCurrentLifeCycleCubit = getItInstance<GetCurrentLifeCycleStateCubit>();
@@ -283,7 +284,7 @@ class _LifeCycleManagerState extends State<LifeCycleManager>
 
   @override
   void dispose() {
-    WidgetsBinding.instance?.removeObserver(this);
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 }
