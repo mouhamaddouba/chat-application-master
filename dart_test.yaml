@@ -1,0 +1,3 @@
+tags:
+  visual:
+    skip: "Screenshot tour; run with --run-skipped --tags visual --update-goldens"

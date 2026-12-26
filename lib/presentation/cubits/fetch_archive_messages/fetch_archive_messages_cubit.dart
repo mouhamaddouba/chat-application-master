@@ -36,7 +36,7 @@ class FetchArchiveMessagesCubit extends Cubit<FetchArchiveMessagesState> {
     for (int i = 0; i < messages.length; i++) {
       if (messages[i].sId == messageId) {
         messages.removeAt(i);
-        showToastMessage(message: 'message restored successfully');
+        showToastMessage(message: 'restored_ok');
       }
     }
     emit(FetchArchiveMessagesInitial());

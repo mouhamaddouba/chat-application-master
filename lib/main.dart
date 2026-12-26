@@ -20,6 +20,10 @@ Logger get logger => getItInstance<Logger>();
 /// the table adapters. Safe to call more than once.
 Future<void> initStorage() async {
   await Hive.initFlutter();
+  registerTableAdapters();
+}
+
+void registerTableAdapters() {
   void register<T>(TypeAdapter<T> adapter) {
     if (!Hive.isAdapterRegistered(adapter.typeId)) {
       Hive.registerAdapter<T>(adapter);

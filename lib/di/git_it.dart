@@ -1,3 +1,4 @@
+import 'package:chat_application/presentation/cubits/appearance/appearance_cubit.dart';
 import 'package:chat_application/data/core/app_config.dart';
 import 'package:chat_application/data/mock/in_app_mock_server.dart';
 import 'package:chat_application/data/core/api_client.dart';
@@ -289,6 +290,11 @@ Future init() async {
       getPreferredFont: GetPreferredFontSize(getItInstance()),
       updateFont: ChangeFontSize(getItInstance())));
   getItInstance.registerSingleton(SendBoxCubit());
+  getItInstance.registerSingleton(AppearanceCubit());
+  getItInstance.registerSingleton(UserConnectionCubit(
+      fetchOldEvents: getItInstance(),
+      closeConnection: getItInstance(),
+      newConnection: getItInstance()));
   getItInstance.registerSingleton(ChatTabCubit());
   getItInstance.registerSingleton(ShareDiscussionGroupCubit());
   getItInstance.registerSingleton(SelectMemberCubit());
@@ -368,10 +374,6 @@ Future init() async {
         addNewMessage: getItInstance(),
         fetchMessagesCubit: getItInstance(),
       ));
-  getItInstance.registerFactory(() => UserConnectionCubit(
-      fetchOldEvents: getItInstance(),
-      closeConnection: getItInstance(),
-      newConnection: getItInstance()));
 
   getItInstance.registerFactory(() => LikeMessageCubit(
         likeMessage: getItInstance(),

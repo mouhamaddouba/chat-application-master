@@ -37,9 +37,7 @@ class ShareMessageCubit extends Cubit<ShareMessageState> {
       final msg = convertLeftToErrorMessage(context, error: l);
       emit(ShareMessageError(message: msg));
     }, (r) {
-      showToastMessage(
-          message:
-              'message shared to ${isGroup ? group.name : personal.name} successfully :)');
+      showToastMessage(message: 'shared_ok');
       emit(ShareMessageSuccessfully());
     });
   }

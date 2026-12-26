@@ -1,16 +1,40 @@
-# chat_application
+# TeleworkPro · chat_application
 
-A new Flutter application.
+تطبيق نقاشات ومحادثات للعمل (مجموعات ومحادثات خاصة، ردود، إعجابات، فتح وإغلاق وأرشفة النقاش، مشاركة الملفات).
 
-## Getting Started
+## التشغيل
 
-This project is a starting point for a Flutter application.
+- يحتاج Flutter 3.50 أو أحدث.
+- `flutter pub get` ثم `flutter run`.
+- افتراضياً التطبيق يشتغل مع خادم تجريبي داخل التطبيق (`USE_MOCK_API=true`)، وبيانات الدخول التجريبية:
+  - البريد: `demo@telework.app`
+  - كلمة السر: `12345678`
 
-A few resources to get you started if this is your first Flutter project:
+## الربط مع خادم حقيقي
 
-- [Lab: Write your first Flutter app](https://flutter.dev/docs/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://flutter.dev/docs/cookbook)
+```bash
+flutter run --dart-define=USE_MOCK_API=false \
+  --dart-define=API_BASE_URL=https://example.com/server/web/index.php \
+  --dart-define=SOCKET_URL=wss://example.com/ws
+```
 
-For help getting started with Flutter, view our
-[online documentation](https://flutter.dev/docs), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+بدون `API_BASE_URL` يستخدم التطبيق عنوان الخادم الأصلي للشركة.
+
+## الخادم البديل (backend/)
+
+خادم Dart مستقل بنفس المسارات وشكل البيانات وبروتوكول الـ WebSocket تبع الخادم الأصلي، ويشارك نفس محرك البيانات التجريبي الموجود بالتطبيق:
+
+```bash
+cd backend && dart pub get && dart run bin/server.dart --port 8080
+flutter run --dart-define=USE_MOCK_API=false \
+  --dart-define=API_BASE_URL=http://localhost:8080/server/web/index.php \
+  --dart-define=SOCKET_URL=ws://localhost:8080/ws
+```
+
+## الاختبارات
+
+```bash
+flutter analyze
+flutter test
+flutter test --run-skipped --tags visual --update-goldens test/visual/tour_test.dart   # صور الشاشات
+```
