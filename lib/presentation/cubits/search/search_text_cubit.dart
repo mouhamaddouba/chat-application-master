@@ -1,0 +1,1 @@
+import 'package:bloc/bloc.dart';class SearchTextCubit extends Cubit<String> {  SearchTextCubit() : super('');  onSearchTextChanged(String text) {    emit(text);  }  onClearSearchBox() {    emit('');  }}

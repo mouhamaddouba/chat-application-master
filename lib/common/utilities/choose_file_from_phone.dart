@@ -1,0 +1,1 @@
+import 'dart:io';import 'package:file_picker/file_picker.dart';Future<File?> chooseFileFromPhone() async {  File? imageFile;  FilePickerResult? result =      await FilePicker.platform.pickFiles(type: FileType.any);  if (result != null) {    imageFile = File(result.files.single.path!);  } else {    imageFile = null;  }  return imageFile;}

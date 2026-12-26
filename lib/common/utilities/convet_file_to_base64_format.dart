@@ -1,0 +1,1 @@
+import 'dart:convert';import 'dart:io';String convertFileToBase64Format(String path) {  File file = File(path);  List<int> fileInByte = file.readAsBytesSync();  String fileInBase64 = base64Encode(fileInByte);  return "data:image/png;base64," + fileInBase64;}

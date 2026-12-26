@@ -1,0 +1,1 @@
+import 'package:flutter/material.dart';class CustomErrorLayout extends StatelessWidget {  final String message;  const CustomErrorLayout({Key? key, required this.message}) : super(key: key);  @override  Widget build(BuildContext context) {    return Center(      child: Text(        message,      ),    );  }}

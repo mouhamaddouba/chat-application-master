@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="33" height="29" viewBox="0 0 33 29">
+  <defs>
+    <clipPath id="clip-Artboard_1">
+      <rect width="33" height="29"/>
+    </clipPath>
+  </defs>
+  <g id="Artboard_1" data-name="Artboard – 1" clip-path="url(#clip-Artboard_1)">
+    <rect width="33" height="29" fill="#fff"/>
+    <path id="Icon_ionic-ios-close" data-name="Icon ionic-ios-close" d="M21.313,19.393,27.1,13.6a1.357,1.357,0,0,0-1.919-1.919l-5.791,5.791L13.6,11.683A1.357,1.357,0,1,0,11.684,13.6l5.791,5.791-5.791,5.791A1.357,1.357,0,0,0,13.6,27.1l5.791-5.791L25.184,27.1A1.357,1.357,0,0,0,27.1,25.183Z" transform="translate(-2.891 -4.893)" fill="#46425d"/>
+  </g>
+</svg>

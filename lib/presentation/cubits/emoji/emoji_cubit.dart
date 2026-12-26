@@ -1,0 +1,1 @@
+import 'package:bloc/bloc.dart';import 'package:flutter/cupertino.dart';class EmojiCubit extends Cubit<TextEditingController?> {  EmojiCubit() : super(null);  openEmoji({required TextEditingController controller}) {    print('true');    emit(controller);  }  closeEmoji() {    print('false');    emit(null);  }}

@@ -1,0 +1,1 @@
+import 'dart:io';import 'package:bloc/bloc.dart';class DiscussionChooseFileCubit extends Cubit<File?> {  DiscussionChooseFileCubit() : super(null);  chooseFile(File? file) {    emit(file);  }}

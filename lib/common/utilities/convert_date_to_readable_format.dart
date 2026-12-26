@@ -1,0 +1,1 @@
+convertDateToReadableFormat(String replayDate) {  try {    String date =        '${replayDate.split('T')[0].split('-')[1]}-${replayDate.split('T')[0].split('-')[2]}/${replayDate.split('T')[1].split(':')[0]}:${replayDate.split('T')[1].split(':')[0]}';    return date;  } catch (e) {}  return '';}

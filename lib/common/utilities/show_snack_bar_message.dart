@@ -1,0 +1,1 @@
+import 'package:flutter/cupertino.dart';import 'package:flutter/material.dart';showSnackBarMessage(BuildContext context, String error, {Color? color}) {  ScaffoldMessenger.of(context).showSnackBar(    SnackBar(      content: Text(        error,        textAlign: TextAlign.start,      ),      backgroundColor: color ?? Theme.of(context).errorColor,    ),  );}
